@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { api } from "../api";
 import { Link, useNavigate } from "react-router-dom";
 
 export function Auth({ onLogin, currentUser }) {
@@ -7,94 +8,25 @@ export function Auth({ onLogin, currentUser }) {
   // Mode: "signin" | "register"
   const [mode, setMode] = useState("signin");
 
-  // Form Fields
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [repeatPassword, setRepeatPassword] = useState("");
-
-  // UI Error State
-  const [authError, setAuthError] = useState("");
-
-  const handleSignIn = (e) => {
-    e.preventDefault();
-    setAuthError("");
-
-    if (!email || !password) {
-      setAuthError("That email and password do not match");
-      return;
-    }
-
-    if (!email.toLowerCase().endsWith("@lau.edu")) {
-      setAuthError("That email and password do not match");
-      return;
-    }
-
-    const usernamePart = email.split("@")[0];
-    const nameFormatted = usernamePart
-      .split(".")
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ");
-    
-    const initials = usernamePart
-      .split(".")
-      .map((p) => p[0].toUpperCase())
-      .join("")
-      .slice(0, 2);
-
-    if (onLogin) {
-      onLogin({
-        name: nameFormatted || "LAU User",
-        email: email,
-        initials: initials || "US",
-        studentId: "202305424", // Default student ID context
-      });
-    }
-
-    navigate("/");
-  };
-
-  const handleRegister = (e) => {
-    e.preventDefault();
-    setAuthError("");
-
-    if (!fullName.trim()) {
-      setAuthError("Please enter your full name.");
-      return;
-    }
-
-    if (!email.toLowerCase().endsWith("@lau.edu")) {
-      setAuthError("University email must end in @lau.edu.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setAuthError("Password must be at least 8 characters long.");
-      return;
-    }
-
-    if (password !== repeatPassword) {
-      setAuthError("Passwords do not match.");
-      return;
-    }
-
-    const initials = fullName
-      .split(" ")
-      .map((n) => n[0].toUpperCase())
-      .join("")
-      .slice(0, 2);
-
-    if (onLogin) {
-      onLogin({
-        name: fullName,
-        email: email,
-        initials: initials || "US",
-        studentId: "202305424",
-      });
-    }
-
-    navigate("/");
-  };
+  const [fullName,setFullName]=useState("");
+  const [email,setEmail]=useState("");
+  const [phone,setPhone]=useState("");
+  const [password,setPassword]=useState("");
+  const [repeatPassword,setRepeatPassword]=useState("");
+  const [authError,setAuthError]=useState("");
+  const [busy,setBusy]=useState(false);
+  async function submit(e,register){
+    e.preventDefault();setAuthError("");
+    if(register&&password!==repeatPassword){setAuthError("Passwords do not match.");return;}
+    setBusy(true);
+    try{
+      const session=await api(register?"/auth/register":"/auth/login",{method:"POST",token:null,body:register?{name:fullName,email,phone,password}:{email,password}});
+      onLogin(session);navigate("/");
+    }catch(e){setAuthError(e.message);}
+    finally{setBusy(false);}
+  }
+  const handleSignIn=e=>submit(e,false);
+  const handleRegister=e=>submit(e,true);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
@@ -119,8 +51,8 @@ export function Auth({ onLogin, currentUser }) {
               <span className="text-ink font-medium">Lebanese American University (LAU)</span>
             </div>
             <div className="flex justify-between border-b border-line pb-3 text-sm">
-              <span className="font-semibold text-muted uppercase font-display text-xs">Student ID</span>
-              <span className="text-ink font-mono font-medium">{currentUser.studentId || "202305424"}</span>
+              <span className="font-semibold text-muted uppercase font-display text-xs">Phone</span>
+              <span className="text-ink font-mono font-medium">{currentUser.phone}</span>
             </div>
             <div className="flex justify-between border-b border-line pb-3 text-sm">
               <span className="font-semibold text-muted uppercase font-display text-xs">Account Status</span>
@@ -164,7 +96,7 @@ export function Auth({ onLogin, currentUser }) {
             </h1>
             <p className="mt-5 text-sm text-muted">
               Claims are approved by a person, so a person has to exist. Accounts use
-              your university address and nothing else is asked for.
+              your university address and a contact phone number.
             </p>
           </div>
 
@@ -216,10 +148,11 @@ export function Auth({ onLogin, currentUser }) {
                   </div>
 
                   <button
+                    disabled={busy}
                     type="submit"
                     className="inline-flex w-full items-center justify-center gap-2 rounded bg-ink px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-wide text-paper transition hover:bg-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
                   >
-                    Sign in
+                    {busy?"Signing in…":"Sign in"}
                   </button>
 
                   <p className="text-center text-xs text-muted">
@@ -285,6 +218,7 @@ export function Auth({ onLogin, currentUser }) {
                     <p className="text-xs text-muted">Must end in @lau.edu.</p>
                   </div>
 
+                  <div className="flex flex-col gap-1.5"><label htmlFor="phone" className="text-xs font-semibold uppercase text-muted">Phone</label><input id="phone" type="tel" required value={phone} onChange={e=>setPhone(e.target.value)} className="w-full rounded border border-ink/20 bg-surface px-3 py-2.5"/></div>
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="u-pass-reg"
@@ -321,10 +255,11 @@ export function Auth({ onLogin, currentUser }) {
                   </div>
 
                   <button
+                    disabled={busy}
                     type="submit"
                     className="inline-flex w-full items-center justify-center gap-2 rounded bg-ink px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-wide text-paper transition hover:bg-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
                   >
-                    Create account
+                    {busy?"Creating account…":"Create account"}
                   </button>
 
                   <p className="text-center text-xs text-muted">
@@ -353,7 +288,7 @@ export function Auth({ onLogin, currentUser }) {
             {authError}
           </p>
           <p className="mt-1 text-sm text-brand-900/70">
-            Check both and try again, or reset your password.
+            Check the details and try again.
           </p>
         </div>
       )}
