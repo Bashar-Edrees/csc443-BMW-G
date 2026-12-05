@@ -1,143 +1,59 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { api } from "../api";
+import { NetworkState } from "../components/NetworkState";
 import { useParams, Link, useNavigate } from "react-router-dom";
 
-export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
-  const { id } = useParams();
-  const navigate = useNavigate();
-
-  // Find notice or fallback to default reference item
-  const initialNotice = notices.find((n) => String(n.id) === String(id)) || {
-    id: "1",
-    kind: "found",
-    title: "Set of keys, red lanyard",
-    category: "Keys",
-    location: "Science block stairwell · handed in at block B security",
-    date: "Wednesday 21 October",
-    description:
-      "Four keys and a green plastic fob, one of them looks like a car key. Left at the security desk in block B — I did not keep them. Ask for Miguel's notice at the desk.",
-    status: "Open",
-    authorName: "Miguel Saade",
-    authorEmail: "miguel.saade@lau.edu",
-    claims: [
-      {
-        id: "c-1",
-        name: "Bashar Idris",
-        initials: "BI",
-        email: "bashar.idris@lau.edu",
-        proof: "Green fob with a chip in the corner, and the car key is a Kia.",
-        date: "Thu 22 Oct",
-        status: "pending",
-      },
-      {
-        id: "c-2",
-        name: "George Fayyad",
-        initials: "GF",
-        email: "george.fayyad@lau.edu",
-        proof: "Red lanyard, I think it says the name of a gym on it.",
-        date: "Fri 23 Oct",
-        status: "pending",
-      },
-    ],
+export function ItemDetail(props){
+  const {id}=useParams();
+  return <Detail key={id} id={id} {...props}/>;
+}
+function Detail({id,currentUser,onChanged}){
+  const navigate=useNavigate();
+  const [currentNotice,setCurrentNotice]=useState(null);
+  const [claimProofText,setClaimProofText]=useState("");
+  const [showClaimForm,setShowClaimForm]=useState(false);
+  const [isEditing,setIsEditing]=useState(false);
+  const [editTitle,setEditTitle]=useState("");
+  const [editDesc,setEditDesc]=useState("");
+  const [editLocation,setEditLocation]=useState("");
+  const [editCategory,setEditCategory]=useState("");
+  const [editDate,setEditDate]=useState("");
+  const [editKind,setEditKind]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [matches,setMatches]=useState([]);
+  const [matchError,setMatchError]=useState("");
+  const refresh=useCallback(async()=>{
+    setLoading(true);setError("");setMatchError("");
+    try{
+      const item=await api("/items/"+id,{token:currentUser?localStorage.getItem("mafqoud-token"):null});
+      setCurrentNotice(item);setEditTitle(item.title);setEditDesc(item.description);setEditLocation(item.location);setEditCategory(item.category);setEditDate(item.date);setEditKind(item.kind);
+      try{setMatches(await api("/items/"+id+"/matches",{token:null}));}catch(e){setMatchError(e.message);}
+    }catch(e){setCurrentNotice(null);setError(e.message);}
+    finally{setLoading(false);}
+  },[id,currentUser]);
+  useEffect(()=>{refresh();},[refresh]);
+  const mutate=async(path,method,body,success)=>{
+    setBusy(true);setMessage("");
+    try{
+      const updated=await api("/items/"+id+path,{method,body});
+      if(method==="DELETE"&&!path){await onChanged();navigate("/mine",{state:{message:"Notice deleted."}});return true;}
+      setCurrentNotice(updated);setMessage(success);await onChanged();
+      try{setMatches(await api("/items/"+id+"/matches",{token:null}));setMatchError("");}catch(e){setMatchError(e.message);}
+      return true;
+    }catch(e){setMessage(e.message);return false;}finally{setBusy(false);}
   };
-
-  const [currentNotice, setCurrentNotice] = useState(initialNotice);
-  const [claimProofText, setClaimProofText] = useState("");
-  const [showClaimForm, setShowClaimForm] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-
-  // Edit Form Inputs State
-  const [editTitle, setEditTitle] = useState(currentNotice.title);
-  const [editDesc, setEditDesc] = useState(currentNotice.description);
-  const [editLocation, setEditLocation] = useState(currentNotice.location);
-
-  // Determine Viewer Variant
-  const isOwner = currentUser && currentUser.email === currentNotice.authorEmail;
-  const existingClaim = currentUser
-    ? currentNotice.claims?.find((c) => c.email === currentUser.email)
-    : null;
-
-  // Handler: Save Notice Edits
-  const handleSaveEdit = (e) => {
-    e.preventDefault();
-    const updated = {
-      ...currentNotice,
-      title: editTitle,
-      description: editDesc,
-      location: editLocation,
-    };
-    setCurrentNotice(updated);
-    if (onUpdateNotice) onUpdateNotice(updated);
-    setIsEditing(false);
-  };
-
-  // Handler: Mark Notice as Returned
-  const handleMarkReturned = () => {
-    const updated = { ...currentNotice, status: "Returned" };
-    setCurrentNotice(updated);
-    if (onUpdateNotice) onUpdateNotice(updated);
-  };
-
-  // Handler: Submit Claim
-  const handleSubmitClaim = (e) => {
-    e.preventDefault();
-    if (!claimProofText.trim()) return;
-
-    const newClaim = {
-      id: `claim-${Date.now()}`,
-      name: currentUser?.name || "Bashar Idris",
-      initials: currentUser?.initials || "BI",
-      email: currentUser?.email || "bashar.idris@lau.edu",
-      proof: claimProofText.trim(),
-      date: "Today",
-      status: "pending",
-    };
-
-    const updated = {
-      ...currentNotice,
-      claims: [...(currentNotice.claims || []), newClaim],
-    };
-
-    setCurrentNotice(updated);
-    if (onUpdateNotice) onUpdateNotice(updated);
-    setShowClaimForm(false);
-    setClaimProofText("");
-  };
-
-  // Handler: Withdraw Claim
-  const handleWithdrawClaim = () => {
-    if (!currentUser) return;
-    const updatedClaims = currentNotice.claims.filter(
-      (c) => c.email !== currentUser.email
-    );
-    const updated = { ...currentNotice, claims: updatedClaims };
-    setCurrentNotice(updated);
-    if (onUpdateNotice) onUpdateNotice(updated);
-  };
-
-  // Handler: Approve Claim (House Rule: Approving one claim returns item and rejects others)
-  const handleApproveClaim = (claimId) => {
-    const updatedClaims = currentNotice.claims.map((c) =>
-      c.id === claimId ? { ...c, status: "approved" } : { ...c, status: "rejected" }
-    );
-    const updated = {
-      ...currentNotice,
-      status: "Returned",
-      claims: updatedClaims,
-    };
-    setCurrentNotice(updated);
-    if (onUpdateNotice) onUpdateNotice(updated);
-  };
-
-  // Handler: Reject Claim
-  const handleRejectClaim = (claimId) => {
-    const updatedClaims = currentNotice.claims.map((c) =>
-      c.id === claimId ? { ...c, status: "rejected" } : c
-    );
-    const updated = { ...currentNotice, claims: updatedClaims };
-    setCurrentNotice(updated);
-    if (onUpdateNotice) onUpdateNotice(updated);
-  };
-
+  const handleSaveEdit=async e=>{e.preventDefault();if(await mutate("","PATCH",{title:editTitle,description:editDesc,location:editLocation,category:editCategory,date:editDate,kind:editKind},"Changes saved."))setIsEditing(false);};
+  const handleMarkReturned=()=>mutate("","PATCH",{status:"returned"},"Marked returned.");
+  const handleSubmitClaim=async e=>{e.preventDefault();if(await mutate("/claims","POST",{proof:claimProofText},"Claim submitted.")){setShowClaimForm(false);setClaimProofText("");}};
+  const handleApproveClaim=claimId=>mutate("/claims/"+claimId,"PATCH",{status:"approved"},"Claim approved. Notice matched and competing pending claims rejected.");
+  const handleRejectClaim=claimId=>mutate("/claims/"+claimId,"PATCH",{status:"rejected"},"Claim rejected.");
+  const isOwner=currentUser&&currentUser.id===currentNotice?.reporterId;
+  const existingClaim=currentUser&&currentNotice?.claims?.find(c=>c.claimantId===currentUser.id&&c.status!=="withdrawn");
+  const handleWithdrawClaim=()=>mutate("/claims/"+existingClaim.id,"PATCH",{status:"withdrawn"},"Claim withdrawn.");
+  if(loading||error||!currentNotice)return <NetworkState loading={loading} error={error||(!currentNotice&&!loading?"Notice not found.":"")} retry={refresh}/>;
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
       {/* Breadcrumb */}
@@ -152,6 +68,8 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
         <span className="uppercase">{currentNotice.category || "Notice"}</span>
       </nav>
 
+      {message&&<p role="status" className="mt-4 border border-line p-3">{message}</p>}
+      {busy&&<p role="status" className="mt-3 text-sm">Saving to server…</p>}
       {/* Badges */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <span
@@ -203,9 +121,14 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
                   className="w-full rounded border border-ink/20 bg-surface px-3 py-2 text-sm text-ink"
                 />
               </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="text-xs uppercase text-muted">Kind<select className="mt-1 w-full border border-line p-2" value={editKind} onChange={e=>setEditKind(e.target.value)}><option value="lost">Lost</option><option value="found">Found</option></select></label>
+                <label className="text-xs uppercase text-muted">Category<input required className="mt-1 w-full border border-line p-2" value={editCategory} onChange={e=>setEditCategory(e.target.value)}/></label>
+                <label className="text-xs uppercase text-muted">Date<input required type="date" className="mt-1 w-full border border-line p-2" value={editDate} onChange={e=>setEditDate(e.target.value)}/></label>
+              </div>
               <div className="flex gap-2">
                 <button
-                  type="submit"
+                  type="submit" disabled={busy}
                   className="rounded bg-brand-600 px-4 py-2 font-display text-xs font-semibold uppercase text-white"
                 >
                   Save Changes
@@ -236,7 +159,7 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
 
         {/* Photo Box Placeholder */}
         <div className="flex h-56 items-center justify-center border-2 border-dashed border-ink/20 bg-surface text-xs font-semibold uppercase tracking-wider text-muted">
-          Photo &middot; 4 : 3
+          {currentNotice.photo?<img className="h-full w-full object-contain" src={currentNotice.photo} alt={currentNotice.title}/>: "No photo provided"}
         </div>
       </div>
 
@@ -250,18 +173,20 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setIsEditing(!isEditing)}
+                disabled={busy} onClick={() => setIsEditing(!isEditing)}
                 className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
               >
                 {isEditing ? "Close Editor" : "Edit notice"}
               </button>
               <button
                 type="button"
-                onClick={handleMarkReturned}
+                disabled={busy||!["open","matched"].includes(currentNotice.status)} onClick={handleMarkReturned}
                 className="inline-flex items-center justify-center rounded bg-brand-600 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-brand-700"
               >
                 Mark returned
               </button>
+              {currentNotice.status==="open"&&<button disabled={busy} type="button" className="rounded border border-line px-3 py-1.5 text-xs uppercase" onClick={()=>mutate("","PATCH",{status:"expired"},"Notice expired.")}>Expire notice</button>}
+              <button disabled={busy} type="button" className="rounded border border-brand-600 px-3 py-1.5 text-xs uppercase text-brand-700" onClick={()=>{if(window.confirm("Delete this notice and all its claims?"))mutate("","DELETE",undefined,"Notice deleted.");}}>Delete notice</button>
             </div>
           </div>
 
@@ -310,22 +235,22 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
                         <span className="inline-flex items-center border border-accent-600 bg-accent-50 px-3 py-1 font-display text-xs font-semibold uppercase tracking-wide text-accent-800">
                           Approved
                         </span>
-                      ) : claim.status === "rejected" ? (
+                      ) : ["rejected","withdrawn"].includes(claim.status) ? (
                         <span className="inline-flex items-center border border-ink/15 px-3 py-1 font-display text-xs font-semibold uppercase tracking-wide text-muted line-through">
-                          Rejected
+                          {claim.status}
                         </span>
                       ) : (
                         <>
                           <button
                             type="button"
-                            onClick={() => handleApproveClaim(claim.id)}
+                            disabled={busy||currentNotice.status!=="open"} onClick={() => handleApproveClaim(claim.id)}
                             className="inline-flex items-center justify-center rounded bg-ink px-4 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-paper transition hover:bg-brand-900"
                           >
                             Approve
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleRejectClaim(claim.id)}
+                            disabled={busy||currentNotice.status!=="open"} onClick={() => handleRejectClaim(claim.id)}
                             className="inline-flex items-center justify-center rounded border border-ink/25 px-4 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-muted transition hover:bg-ink/5 hover:text-ink"
                           >
                             Reject
@@ -339,7 +264,7 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
             </ul>
 
             <p className="mt-8 text-xs text-muted">
-              Approving one claim closes the notice and rejects the other automatically. There is no way to approve two.
+              Approving one claim marks the notice matched and rejects the other automatically. There is no way to approve two.
             </p>
           </div>
         </>
@@ -354,19 +279,19 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h3 className="font-display text-lg font-bold uppercase tracking-tight text-ink">
-                    Your claim is with the finder.
+                    Your claim: {existingClaim.status}
                   </h3>
                   <p className="mt-1 text-sm text-muted">
-                    Posted {existingClaim.date}, no answer yet.
+                    Posted {existingClaim.date}.
                   </p>
                 </div>
-                <button
-                  type="button"
+                {existingClaim.status==="pending"&&<button
+                  disabled={busy} type="button"
                   onClick={handleWithdrawClaim}
                   className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-4 py-2 font-display text-xs font-semibold uppercase tracking-wide text-muted transition hover:bg-ink/5 hover:text-ink"
                 >
                   Withdraw claim
-                </button>
+                </button>}
               </div>
 
               <div className="mt-6 border-t border-dashed border-line pt-4">
@@ -374,21 +299,21 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
                   Where to collect
                 </p>
                 <p className="mt-1 text-sm text-muted">
-                  Shown once the finder approves you
+                  {currentNotice.contact? <>{currentNotice.contact.name} · {currentNotice.contact.email} · {currentNotice.contact.phone}</>: "Shown once the reporter approves you"}
                 </p>
               </div>
             </div>
-          ) : (
+          ) : currentNotice.status!=="open" ? (<div className="border border-line p-5">This notice is {currentNotice.status}. No new claims are accepted.</div>) : (
             /* Claim Submission View */
             <div className="border-2 border-ink bg-surface p-6">
               {!showClaimForm ? (
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h3 className="font-display text-lg font-bold uppercase tracking-tight text-ink">
-                      Think these are yours?
+                      Think this is yours?
                     </h3>
                     <p className="mt-1 text-sm text-muted">
-                      {currentNotice.claims?.length || 0} people have claimed this. You cannot see what they said, and they cannot see you.
+                      {currentNotice.claimsCount} people have claimed this. You cannot see what they said, and they cannot see you.
                     </p>
                   </div>
                   <button
@@ -396,7 +321,7 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
                     onClick={() => setShowClaimForm(true)}
                     className="inline-flex items-center justify-center rounded bg-ink px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-wide text-paper transition hover:bg-brand-900"
                   >
-                    Claim these keys
+                    Claim this item
                   </button>
                 </div>
               ) : (
@@ -417,7 +342,7 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
                   />
                   <div className="flex gap-2">
                     <button
-                      type="submit"
+                      type="submit" disabled={busy}
                       className="rounded bg-brand-600 px-4 py-2 font-display text-xs font-semibold uppercase text-white hover:bg-brand-700"
                     >
                       Submit claim
@@ -437,6 +362,11 @@ export function ItemDetail({ notices = [], onUpdateNotice, currentUser }) {
         </div>
       )}
 
+      <section className="mt-12 border-t-2 border-ink pt-5">
+        <h2 className="font-display text-2xl font-bold uppercase">Possible matches</h2>
+        {matchError?<p role="alert">{matchError} <button onClick={refresh} className="underline">Retry</button></p>:matches.length?<ul className="mt-4 space-y-3">{matches.map(({item,score})=><li key={item.id} className="border border-line bg-surface p-4"><Link className="font-bold underline" to={"/item/"+item.id}>{item.title}</Link><p className="text-sm text-muted">{item.location} · {item.date} · match {score}/4</p></li>)}</ul>:<p className="mt-3 text-muted">No matching open notices.</p>}
+        <Link to={"/matches?item="+id} className="mt-3 inline-block underline">View matches page</Link>
+      </section>
       {/* VARIANT 3: Signed-Out View */}
       {!currentUser && (
         <div className="mt-8 border-2 border-ink bg-surface p-6">
