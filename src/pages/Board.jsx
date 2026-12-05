@@ -13,7 +13,7 @@ export function Board({ notices = [] }) {
       <section className="border-2 border-ink bg-surface">
         <div className="border-b-2 border-ink bg-ink px-6 py-3">
           <p className="font-display text-[11px] uppercase tracking-[0.3em] text-paper/60">
-            Campus notice board &middot; week of 20 October
+            Campus notice board &middot; {new Date().toLocaleDateString()}
           </p>
         </div>
         <div className="grid gap-8 px-6 py-10 lg:grid-cols-[1.2fr_1fr] lg:px-10 lg:py-14">
@@ -50,7 +50,7 @@ export function Board({ notices = [] }) {
                 Open
               </dt>
               <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-ink">
-                {openCount || 41}
+                {openCount}
               </dd>
             </div>
             <div>
@@ -58,7 +58,7 @@ export function Board({ notices = [] }) {
                 Returned
               </dt>
               <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-ink">
-                {returnedCount || 128}
+                {returnedCount}
               </dd>
             </div>
             <div>
@@ -66,7 +66,7 @@ export function Board({ notices = [] }) {
                 This week
               </dt>
               <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-ink">
-                9
+                {notices.filter(n => Date.now() - new Date(n.createdAt).getTime() <= 7*86400000).length}
               </dd>
             </div>
           </dl>
@@ -92,87 +92,7 @@ export function Board({ notices = [] }) {
               <NoticeCard key={notice.id} notice={notice} />
             ))
           ) : (
-            <>
-              <li className="relative border-2 border-dashed border-brand-300 bg-surface p-5 pt-6 transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_rgba(23,21,15,.12)]">
-                <span
-                  className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-brand-600 ring-2 ring-paper shadow-[0_1px_0_0_rgba(0,0,0,.25)]"
-                  aria-hidden="true"
-                ></span>
-                <div className="flex items-start justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 bg-brand-600 px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-white">
-                    Lost
-                  </span>
-                  <span className="inline-flex items-center border border-ink/20 px-2 py-0.5 font-display text-[11px] font-semibold uppercase tracking-wide text-ink">
-                    Open
-                  </span>
-                </div>
-                <h3 className="mt-3 font-display text-xl font-bold uppercase leading-tight tracking-tight text-ink">
-                  <Link to="/item/1" className="after:absolute after:inset-0">
-                    Black JanSport backpack
-                  </Link>
-                </h3>
-                <p className="mt-1.5 text-sm text-muted">
-                  Library, 2nd floor &middot; Lost Tue 20 Oct
-                </p>
-                <p className="mt-2.5 text-sm text-ink/80 line-clamp-2">
-                  Grey laptop sleeve inside, a blue calculator and a lot of
-                  CSC443 notes. Keyring with a small brass bell.
-                </p>
-              </li>
-
-              <li className="relative border-2 border-accent-300 bg-surface p-5 pt-6 transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_rgba(23,21,15,.12)]">
-                <span
-                  className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-brand-600 ring-2 ring-paper shadow-[0_1px_0_0_rgba(0,0,0,.25)]"
-                  aria-hidden="true"
-                ></span>
-                <div className="flex items-start justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 bg-accent-600 px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-white">
-                    Found
-                  </span>
-                  <span className="inline-flex items-center border border-ink/20 px-2 py-0.5 font-display text-[11px] font-semibold uppercase tracking-wide text-ink">
-                    Open
-                  </span>
-                </div>
-                <h3 className="mt-3 font-display text-xl font-bold uppercase leading-tight tracking-tight text-ink">
-                  <Link to="/item/2" className="after:absolute after:inset-0">
-                    Set of keys, red lanyard
-                  </Link>
-                </h3>
-                <p className="mt-1.5 text-sm text-muted">
-                  Science block stairwell &middot; Found Wed 21 Oct
-                </p>
-                <p className="mt-2.5 text-sm text-ink/80 line-clamp-2">
-                  Four keys and a green plastic fob. Left at the security desk,
-                  block B.
-                </p>
-              </li>
-
-              <li className="relative border-2 border-dashed border-brand-300 bg-surface p-5 pt-6 transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_rgba(23,21,15,.12)]">
-                <span
-                  className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-brand-600 ring-2 ring-paper shadow-[0_1px_0_0_rgba(0,0,0,.25)]"
-                  aria-hidden="true"
-                ></span>
-                <div className="flex items-start justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 bg-brand-600 px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-white">
-                    Lost
-                  </span>
-                  <span className="inline-flex items-center border border-accent-500 px-2 py-0.5 font-display text-[11px] font-semibold uppercase tracking-wide text-accent-700">
-                    Matched
-                  </span>
-                </div>
-                <h3 className="mt-3 font-display text-xl font-bold uppercase leading-tight tracking-tight text-ink">
-                  <Link to="/item/3" className="after:absolute after:inset-0">
-                    AirPods case, no earbuds
-                  </Link>
-                </h3>
-                <p className="mt-1.5 text-sm text-muted">
-                  Cafeteria &middot; Lost Mon 19 Oct
-                </p>
-                <p className="mt-2.5 text-sm text-ink/80 line-clamp-2">
-                  Scratched on the lid, sticker of a cat on the underside.
-                </p>
-              </li>
-            </>
+            <li className="border border-dashed border-line p-6">No notices yet. Post the first one.</li>
           )}
         </ul>
       </section>

@@ -1,16 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { NoticeCard } from "../components/NoticeCard";
 
-export function Browse({ notices = [] }) {
+export function Browse({ notices = [], loading, error, retry }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [showingType, setShowingType] = useState("everything"); // everything, lost, found
   const [category, setCategory] = useState("Any");
   const [location, setLocation] = useState("Anywhere");
   
-  // Simulation states for demonstration matching your HTML design reference sections
-  const [viewState, setViewState] = useState("normal"); // normal, loading, empty, error
-
+  const viewState=loading?"loading":error?"error":"normal";
+  const [page,setPage]=useState(1);
+  useEffect(()=>setPage(1),[searchTerm,showingType,category,location]);
   // Filter logic based on inputs
   const filteredNotices = notices.filter((notice) => {
     const matchesSearch =
@@ -35,7 +35,7 @@ export function Browse({ notices = [] }) {
     setShowingType("everything");
     setCategory("Any");
     setLocation("Anywhere");
-    setViewState("normal");
+    setPage(1);
   };
 
   return (
@@ -128,6 +128,8 @@ export function Browse({ notices = [] }) {
               <option>Keys</option>
               <option>Electronics</option>
               <option>Documents</option>
+              <option>Clothing</option>
+              {Array.from(new Set(notices.map(n=>n.category))).filter(c=>!["Bags","Keys","Electronics","Documents","Clothing"].includes(c)).map(c=><option key={c}>{c}</option>)}
             </select>
           </div>
 
@@ -148,6 +150,7 @@ export function Browse({ notices = [] }) {
               <option>Library</option>
               <option>Cafeteria</option>
               <option>Science block</option>
+              {Array.from(new Set(notices.map(n=>n.location))).filter(l=>!["Library","Cafeteria","Science block"].includes(l)).map(l=><option key={l}>{l}</option>)}
             </select>
           </div>
 
@@ -181,7 +184,7 @@ export function Browse({ notices = [] }) {
               </li>
             ))}
           </ul>
-        ) : viewState === "empty" || filteredNotices.length === 0 ? (
+        ) : viewState !== "error" && filteredNotices.length === 0 ? (
           <div className="border-2 border-dashed border-ink/25 bg-surface px-6 py-14 text-center">
             <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-ink">
               No notices match your filter
@@ -211,12 +214,12 @@ export function Browse({ notices = [] }) {
               The board would not load
             </h3>
             <p className="mx-auto mt-3 max-w-sm text-sm text-brand-900/70">
-              The server did not answer. This usually passes in a moment.
+              {error}
             </p>
             <div className="mt-7">
               <button
                 type="button"
-                onClick={() => setViewState("normal")}
+                onClick={retry}
                 className="inline-flex items-center justify-center rounded bg-ink px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-paper transition hover:bg-brand-900"
               >
                 Try again
@@ -225,55 +228,13 @@ export function Browse({ notices = [] }) {
           </div>
         ) : (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredNotices.map((notice) => (
+            {filteredNotices.slice((Math.min(page,Math.max(1,Math.ceil(filteredNotices.length/9)))-1)*9,Math.min(page,Math.max(1,Math.ceil(filteredNotices.length/9)))*9).map((notice) => (
               <NoticeCard key={notice.id} notice={notice} />
             ))}
           </ul>
         )}
 
-        {/* Pagination Bar */}
-        <nav className="flex items-center gap-2 pt-4" aria-label="Pagination">
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            aria-current="page"
-            className="inline-flex items-center justify-center rounded bg-ink px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-paper"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
-          >
-            3
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
-          >
-            Next
-          </button>
-        </nav>
-      </div>
-
-      {/* Developer state toggle helper for testing UI states from HTML template */}
-      <div className="mt-16 flex items-center gap-4 border-t border-dashed border-line pt-4 text-xs text-muted">
-        <span className="font-mono font-semibold uppercase tracking-wider">Test States:</span>
-        <button onClick={() => setViewState("normal")} className="underline hover:text-ink">Normal</button>
-        <button onClick={() => setViewState("loading")} className="underline hover:text-ink">Loading Skeleton</button>
-        <button onClick={() => setViewState("empty")} className="underline hover:text-ink">Empty State</button>
-        <button onClick={() => setViewState("error")} className="underline hover:text-ink">Error State</button>
+        {viewState==="normal"&&filteredNotices.length>9&&<nav className="flex items-center gap-4" aria-label="Pagination"><button disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {Math.min(page,Math.ceil(filteredNotices.length/9))} of {Math.ceil(filteredNotices.length/9)}</span><button disabled={page>=Math.ceil(filteredNotices.length/9)} onClick={()=>setPage(p=>p+1)}>Next</button></nav>}
       </div>
     </main>
   );
