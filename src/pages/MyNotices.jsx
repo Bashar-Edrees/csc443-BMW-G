@@ -1,21 +1,23 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
-export function MyNotices({ notices = [] }) {
-  // Filter notices posted by the current user (Bashar Idris)
-  const myNotices = notices.filter(n => n.authorEmail === 'bashar.idris@lau.edu');
+export function MyNotices({ notices = [], currentUser }) {
+  const {state}=useLocation();
+  // Filter notices by authenticated reporter.
+  const myNotices = notices.filter(n => n.reporterId === currentUser.id);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="font-display text-4xl font-bold uppercase tracking-tight text-ink">Mine</h1>
       
+      {state?.message&&<p role="status" className="mt-4 border border-line p-3">{state.message}</p>}
       <div className="mt-6 border-b-2 border-ink">
         <nav className="flex gap-8" aria-label="Mine">
           <Link to="/mine" className="border-b-[3px] border-brand-600 pb-2.5 font-display text-sm font-bold uppercase tracking-wide text-ink" aria-current="page">
-            My notices <span className="ml-1.5 bg-ink/10 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">{myNotices.length || 3}</span>
+            My notices <span className="ml-1.5 bg-ink/10 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">{myNotices.length}</span>
           </Link>
           <Link to="/my-claims" className="border-b-[3px] border-transparent pb-2.5 font-display text-sm font-semibold uppercase tracking-wide text-muted hover:text-ink">
-            My claims <span className="ml-1.5 bg-ink/10 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">2</span>
+            My claims 
           </Link>
         </nav>
       </div>

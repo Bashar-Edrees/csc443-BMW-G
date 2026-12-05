@@ -1,19 +1,23 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-export function ReportNotice({ onAddNotice, currentUser }) {
+export function ReportNotice({ onAddNotice }) {
   const navigate = useNavigate();
 
   // Get current date string (YYYY-MM-DD)
   const todayStr = new Date().toISOString().split("T")[0];
 
   // Form State initialized cleanly
-  const [kind, setKind] = useState("lost"); // "lost" or "found"
+  const [params]=useSearchParams();
+  const [kind, setKind] = useState(params.get("type")==="found"?"found":"lost"); // "lost" or "found"
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Bags");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState(todayStr);
   const [description, setDescription] = useState("");
+  const [photo,setPhoto]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [reading,setReading]=useState(false);
 
   // Validation & Control States
   const [dateError, setDateError] = useState(false);
@@ -46,39 +50,23 @@ export function ReportNotice({ onAddNotice, currentUser }) {
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!title.trim()) {
-      setFormErrorMsg("Please provide a title for what you lost or found.");
-      return;
-    }
-
-    if (dateError) {
-      setFormErrorMsg("That date is in the future. Pick today or a past date.");
-      return;
-    }
-
-    const newNotice = {
-      id: `notice-${Date.now()}`,
-      kind: kind,
-      title: title.trim(),
-      category: category,
-      location: location.trim() || "Campus",
-      date: date,
-      description: description.trim(),
-      status: "Open",
-      authorName: currentUser?.name || "Bashar Idris",
-      authorEmail: currentUser?.email || "bashar.idris@lau.edu",
-      claims: [],
-    };
-
-    if (onAddNotice) {
-      onAddNotice(newNotice);
-    }
-
-    navigate("/");
-  };
+  async function handleSubmit(e){
+    e.preventDefault();setFormErrorMsg("");
+    if(dateError||!date||!title.trim()||!location.trim()||!description.trim()){setFormErrorMsg("Complete every required field with a valid date.");return;}
+    setBusy(true);
+    try{await onAddNotice({kind,title,category,location,date,description,photo});navigate("/");}
+    catch(e){setFormErrorMsg(e.message);}
+    finally{setBusy(false);}
+  }
+  function choosePhoto(e){
+    const file=e.target.files[0];setPhoto("");setFormErrorMsg("");
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>1000000){setFormErrorMsg("Choose a JPEG, PNG or WebP under 1 MB.");e.target.value="";return;}
+    const reader=new FileReader();setReading(true);
+    reader.onload=()=>{setPhoto(reader.result);setReading(false);setHasUnsavedChanges(true);};
+    reader.onerror=()=>{setFormErrorMsg("Could not read photo.");setReading(false);};
+    reader.readAsDataURL(file);
+  }
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
@@ -299,12 +287,8 @@ export function ReportNotice({ onAddNotice, currentUser }) {
             Photo
           </label>
           <div className="flex items-center gap-4 border-2 border-dashed border-ink/25 bg-surface px-5 py-6">
-            <button
-              type="button"
-              className="inline-flex items-center justify-center rounded border border-ink/25 bg-surface px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
-            >
-              Choose a file
-            </button>
+            <input aria-label="Choose photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} />
+            {photo&&<img src={photo} alt="Selected photo" className="h-20 w-24 object-cover"/>}
             <span className="text-xs text-muted">Optional. Helps enormously.</span>
           </div>
         </div>
@@ -312,10 +296,10 @@ export function ReportNotice({ onAddNotice, currentUser }) {
         {/* Buttons and Validation Bar */}
         <div className="flex flex-wrap items-center gap-3 border-t-2 border-ink pt-6">
           <button
-            type="submit"
+            type="submit" disabled={busy||reading}
             className="inline-flex items-center justify-center rounded bg-brand-600 px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-brand-700"
           >
-            Put it on the board
+            {busy?"Posting…":reading?"Reading photo…":"Put it on the board"}
           </button>
           <button
             type="button"
