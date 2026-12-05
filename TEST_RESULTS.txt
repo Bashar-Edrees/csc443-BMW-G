@@ -1,0 +1,82 @@
+
+> mafqoud-api@2.0.0 test
+> node --test test/*.test.js
+
+POST /api/auth/register 201 336ms
+POST /api/auth/register 409 304ms
+POST /api/auth/login 401 381ms
+POST /api/auth/login 200 308ms
+POST /api/auth/register 201 356ms
+POST /api/auth/register 409 365ms
+POST /api/auth/login 401 337ms
+POST /api/auth/login 200 335ms
+POST /api/auth/register 201 301ms
+POST /api/auth/register 409 311ms
+POST /api/auth/login 401 335ms
+POST /api/auth/login 200 309ms
+GET /api/health 200 1ms
+POST /api/items 401 1ms
+GET /api/auth/me 401 2ms
+POST /api/items 201 20ms
+GET /api/items 200 7ms
+PATCH /api/items/6b140b291bb62ec7020bc761 403 8ms
+DELETE /api/items/6b140b291bb62ec7020bc761 403 5ms
+PATCH /api/items/6b140b291bb62ec7020bc761 200 13ms
+GET /api/items/6b140b291bb62ec7020bc761 200 7ms
+POST /api/items 201 13ms
+GET /api/items/6b140b291bb62ec7020bc761/matches 200 8ms
+POST /api/items/6b140b291bb62ec7020bc761/claims 403 5ms
+POST /api/items/6b140b291bb62ec7020bc761/claims 201 22ms
+POST /api/items/6b140b291bb62ec7020bc761/claims 409 4ms
+POST /api/items/6b140b291bb62ec7020bc761/claims 201 11ms
+GET /api/items/6b140b291bb62ec7020bc761 200 6ms
+GET /api/items/6b140b291bb62ec7020bc761 200 8ms
+GET /api/items/6b140b291bb62ec7020bc761 200 10ms
+PATCH /api/items/6b140b291bb62ec7020bc761/claims/6b140b291bb62ec7020bc77f 403 5ms
+PATCH /api/items/6b140b291bb62ec7020bc761/claims/6b140b291bb62ec7020bc77f 403 4ms
+PATCH /api/items/6b140b291bb62ec7020bc761/claims/6b140b291bb62ec7020bc77f 200 10ms
+PATCH /api/items/6b140b291bb62ec7020bc761/claims/6b140b291bb62ec7020bc78b 409 6ms
+PATCH /api/items/6b140b291bb62ec7020bc761/claims/6b140b291bb62ec7020bc77f 200 12ms
+GET /api/items/6b140b291bb62ec7020bc761 200 7ms
+GET /api/items/6b140b291bb62ec7020bc761 200 6ms
+GET /api/items/6b140b291bb62ec7020bc761 200 7ms
+GET /api/claims/mine 200 8ms
+POST /api/items/6b140b291bb62ec7020bc761/claims 409 3ms
+PATCH /api/items/6b140b291bb62ec7020bc761 200 9ms
+POST /api/items/6b140b291bb62ec7020bc761/claims 409 4ms
+POST /api/items/6b140b291bb62ec7020bc774/claims 201 14ms
+GET /api/items/6b140b291bb62ec7020bc774 200 9ms
+DELETE /api/items/6b140b291bb62ec7020bc774/claims/6b140b291bb62ec7020bc801 200 9ms
+GET /api/items/6b140b291bb62ec7020bc774 200 6ms
+PATCH /api/items/6b140b291bb62ec7020bc774 200 15ms
+POST /api/items/6b140b291bb62ec7020bc774/claims 409 3ms
+DELETE /api/items/6b140b291bb62ec7020bc774 200 6ms
+GET /api/items/6b140b291bb62ec7020bc774 404 2ms
+GET /api/items/not-a-valid-id 400 0ms
+GET /api/items 200 4ms
+✔ HTTP integration: authentication, CRUD, authorization, claims, privacy, match and reload (6320.336783ms)
+✔ seed imports original notices and remains idempotent (1410.8105ms)
+POST /api/items 401 15ms
+GET /api/items 401 1ms
+GET /api/items 401 1ms
+GET /api/nonexistent 404 0ms
+POST /api/auth/register 400 1ms
+POST /api/auth/register 400 1ms
+POST /api/auth/login 400 1ms
+OPTIONS /api/items 204 0ms
+GET /api/health 503 2ms
+✔ HTTP middleware: JSON errors, auth failures, 404 and CORS (88.939941ms)
+✔ owner authorization and self-claim rejection (4.2565ms)
+✔ single approval, competing rejection and matched then returned (0.702989ms)
+✔ only claimant can withdraw, then can claim again (0.963849ms)
+✔ expired and returned notices reject new claims (0.478433ms)
+✔ matching requires opposite type, open status, same category, near and ≤ seven days (0.806835ms)
+✔ contact and private proof visibility (2.424613ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8447.992705

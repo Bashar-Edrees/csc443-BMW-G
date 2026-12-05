@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { BrowserRouter as Router, Routes, Route, Link, NavLink } from "react-router-dom";
-import { initialNotices } from "./data/mockData";
-import { DesignPackIndex } from "./pages/DesignPackIndex";
+import { api } from "./api";
+import { NetworkState, SignInRequired } from "./components/NetworkState";
+
 import { Board } from "./pages/Board";
 import { Browse } from "./pages/Browse";
 import { ItemDetail } from "./pages/ItemDetail";
@@ -12,28 +13,36 @@ import { MyClaims } from "./pages/MyClaims";
 import { Auth } from "./pages/Auth";
 
 export default function App() {
-  const [notices, setNotices] = useState(initialNotices);
-  
-  // Track currently logged in user (defaulting to Bashar Idris)
-  const [currentUser, setCurrentUser] = useState({
-    name: "Bashar Idris",
-    email: "bashar.idris@lau.edu",
-    initials: "BI",
-  });
-
-  const handleAddNotice = (newNotice) => {
-    setNotices((prev) => [
-      { ...newNotice, authorName: currentUser.name, authorEmail: currentUser.email },
-      ...prev,
-    ]);
+  const [notices,setNotices]=useState([]);
+  const [currentUser,setCurrentUser]=useState(null);
+  const [checking,setChecking]=useState(true);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const refresh=useCallback(async()=>{
+    setLoading(true);setError("");
+    try{setNotices(await api("/items",{token:null}));}
+    catch(e){setError(e.message);}
+    finally{setLoading(false);}
+  },[]);
+  useEffect(()=>{refresh();},[refresh]);
+  useEffect(()=>{
+    const expired=()=>{setCurrentUser(null);setMessage("Your session expired. Sign in again.");};
+    window.addEventListener("mafqoud-session-expired",expired);
+    if(localStorage.getItem("mafqoud-token")) api("/auth/me").then(setCurrentUser).catch(e=>setMessage(e.message)).finally(()=>setChecking(false));
+    else setChecking(false);
+    return ()=>window.removeEventListener("mafqoud-session-expired",expired);
+  },[]);
+  const handleLogin=(session)=>{
+    if(session){localStorage.setItem("mafqoud-token",session.token);setCurrentUser(session.user);setMessage("Signed in successfully.");}
+    else{localStorage.removeItem("mafqoud-token");setCurrentUser(null);setMessage("Signed out.");}
   };
-
-  const handleUpdateNotice = (updatedNotice) => {
-    setNotices((prev) =>
-      prev.map((n) => (n.id === updatedNotice.id ? updatedNotice : n))
-    );
+  const handleAddNotice=async(newNotice)=>{
+    await api("/items",{method:"POST",body:newNotice});
+    setMessage("Notice posted successfully.");await refresh();
   };
-
+  const protect=element=>checking?<NetworkState loading/>:currentUser?element:<SignInRequired/>;
+  const list=element=>loading||error?<NetworkState loading={loading} error={error} retry={refresh}/>:element;
   return (
     <Router>
       <div className="bg-paper font-body text-ink min-h-screen flex flex-col antialiased">
@@ -133,24 +142,26 @@ export default function App() {
         </header>
 
         <div className="flex-1">
+          {message&&<div className="mx-auto mt-4 max-w-6xl border border-line bg-surface p-3 text-sm" role="status">{message} <button onClick={()=>setMessage("")} className="ml-2 underline">Dismiss</button></div>}
+          <nav className="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 py-3 text-xs font-semibold uppercase md:hidden"><Link to="/">Board</Link><Link to="/browse">Browse</Link><Link to="/matches">Matches</Link><Link to="/report">Report</Link><Link to="/mine">Mine</Link></nav>
           <Routes>
-            <Route path="/" element={<Board notices={notices} />} />
-            <Route path="/browse" element={<Browse notices={notices} />} />
+            <Route path="/" element={list(<Board notices={notices} />)} />
+            <Route path="/browse" element={<Browse notices={notices} loading={loading} error={error} retry={refresh} />} />
             <Route
               path="/item/:id"
               element={
-                <ItemDetail notices={notices} onUpdateNotice={handleUpdateNotice} currentUser={currentUser} />
+                <ItemDetail currentUser={currentUser} onChanged={refresh} />
               }
             />
-            <Route path="/matches" element={<Matches notices={notices} />} />
+            <Route path="/matches" element={list(<Matches notices={notices} />)} />
             <Route
               path="/report"
-              element={<ReportNotice onAddNotice={handleAddNotice} currentUser={currentUser} />}
+              element={protect(<ReportNotice onAddNotice={handleAddNotice} />)}
             />
-            <Route path="/mine" element={<MyNotices notices={notices} currentUser={currentUser} />} />
-            <Route path="/my-claims" element={<MyClaims currentUser={currentUser} />} />
-            <Route path="/auth" element={<Auth onLogin={setCurrentUser} currentUser={currentUser} />} />
-            <Route path="/design" element={<DesignPackIndex />} />
+            <Route path="/mine" element={protect(list(<MyNotices notices={notices} currentUser={currentUser} />))} />
+            <Route path="/my-claims" element={protect(<MyClaims notices={notices} currentUser={currentUser} />)} />
+            <Route path="/auth" element={checking?<NetworkState loading/>:<Auth onLogin={handleLogin} currentUser={currentUser} />} />
+            <Route path="*" element={<main className="p-8">Page not found. <Link to="/">Back to board</Link></main>} />
           </Routes>
         </div>
 
