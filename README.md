@@ -4,18 +4,27 @@ CSC443 Web Programming · Fall 2026 · Team BMW-G · Topic 06
 
 Mafqoud is the campus notice board for lost and found items. Phase 2 preserves the React/Vite and Tailwind design from Phase 1 and connects it to a Node.js/Express REST API and MongoDB using Mongoose.
 
+## Live application
+
+- Frontend: [Mafqoud](https://mafqoud-bmw-g.onrender.com/)
+- API base URL: [https://mafqoud-bmw-g-api.onrender.com/api](https://mafqoud-bmw-g-api.onrender.com/api)
+- API health: [https://mafqoud-bmw-g-api.onrender.com/api/health](https://mafqoud-bmw-g-api.onrender.com/api/health)
+- Repository: [Bashar-Edrees/csc443-BMW-G](https://github.com/Bashar-Edrees/csc443-BMW-G)
+
+Both services are deployed on Render and use MongoDB Atlas for persistent data.
+
 ## Team and work distribution
 
-The first four frontend columns are the original Phase 1 assignments. The Phase 2 backend column is a **proposed distribution for the team to review, understand, adapt and commit individually**; it is not a claim about work already committed by any member.
+The table below records the Phase 2 files contributed by each team member, based on the commits merged into the main branch.
 
-| Member | Student ID (as available) | Phase 1 surfaces / Phase 2 frontend | Proposed Phase 2 backend files |
+| Member | GitHub account | Frontend files | Backend and other contributions |
 |---|---|---|---|
-| Miguel Saade | — | Board, Browse: `src/pages/Board.jsx`, `Browse.jsx` | `server/app.js`, `index.js`, `middleware/errors.js`; README / deployment |
-| George Fayyad | — | Notice detail, Matches: `src/pages/ItemDetail.jsx`, `Matches.jsx` | `server/services/rules.js`, `services/serialize.js` |
-| Bashar Idris | 202305424 | Post notice, My notices: `src/pages/ReportNotice.jsx`, `MyNotices.jsx` | `server/models/Item.js`, `routes/items.js`, `seed.js`, `data/phase1.js` |
-| Wassim Chalak | — | My claims, Auth: `src/pages/MyClaims.jsx`, `Auth.jsx` | `server/models/User.js`, `routes/auth.js`, `routes/claims.js`, `middleware/auth.js` |
+| Miguel Saade | miguelsaade | `src/pages/Board.jsx`, `src/pages/Browse.jsx` | `server/app.js`, `server/index.js`, `server/middleware/errors.js`, `server/test/http.test.js`, `server/package.json`, `server/package-lock.json`, `server/.env.example`, `README.md`, `render.yaml` |
+| George Fayyad | GeorgesFayyad | `src/pages/ItemDetail.jsx`, `src/pages/Matches.jsx` | `server/services/rules.js`, `server/services/serialize.js`, `server/test/rules.test.js` |
+| Bashar Idris | Bashar-Edrees | `src/pages/ReportNotice.jsx`, `src/pages/MyNotices.jsx` | `server/models/Item.js`, `server/routes/items.js`, `server/seed.js`, `server/data/phase1.js`, `server/test/api.test.js` |
+| Wassim Chalak | Wassimchalak | `src/pages/MyClaims.jsx`, `src/pages/Auth.jsx`, `src/App.jsx`, `src/api.js`, `src/components/NetworkState.jsx` | `server/models/User.js`, `server/routes/auth.js`, `server/routes/claims.js`, `server/middleware/auth.js`, `.env.example`, `tests/browser_smoke.py`, `TEST_RESULTS.txt`, Phase 2 integration |
 
-Shared integration files: `src/App.jsx`, `src/api.js`, `src/components/NetworkState.jsx`, tests, config and lockfiles. Agree on actual responsibilities and update this table before submitting. Every member must commit their own reviewed changes from their own GitHub account; do not represent this proposed table as a completed contribution record.
+The main branch contains contributions from all four accounts, including the merge of pull request #1.
 
 ## Project structure
 
@@ -93,7 +102,7 @@ Matches are computed for the selected item by finding open opposite-kind items o
 
 ## REST API
 
-Base URL: configured VITE_API_URL, ending in `/api`.
+Production base URL: `https://mafqoud-bmw-g-api.onrender.com/api`. For local development, set VITE_API_URL to your local API base URL ending in `/api`.
 
 All inputs are JSON, except GET/DELETE which need no body. Send `Authorization: Bearer <token>` for protected routes. Public endpoints accept an optional token to personalize private item details. An invalid or expired token yields 401; omission is permitted on public endpoints. Request bodies never determine ownership; the user from the validated JWT and stored reporter/claimant IDs do.
 
@@ -146,16 +155,41 @@ curl -X POST http://localhost:5000/api/items/ITEM_ID/claims -H "Authorization: B
 curl -X PATCH http://localhost:5000/api/items/ITEM_ID/claims/CLAIM_ID -H "Authorization: Bearer REPORTER_TOKEN" -H "Content-Type: application/json" -d '{"status":"approved"}'
 ```
 
-## Deployment (team steps, not yet performed)
+## Deployment
 
-1. Create a MongoDB Atlas free cluster, a dedicated database user and appropriate network access for Render. Copy its connection URI into Render's private environment variables. Do not include the URI in source.
-2. After teammates have reviewed and individually committed their contributions, connect the repository to a Render Web Service from the dashboard. Root Directory: server. Build Command: `npm ci`; Start Command: `npm start`. Configure MONGODB_URI, JWT_SECRET and FRONTEND_ORIGINS. Free plan. Alternatively use the supplied blueprint.
-3. Verify `https://YOUR-RENDER-SERVICE/api/health` returns 200 and `/api/items` returns database data. Run seed privately against the chosen demo database if wanted.
-4. Keep the Phase 1 frontend host. Set its build environment VITE_API_URL to the Render URL plus /api. Build command `npm ci && npm run build`, publish dir `dist`. Configure SPA fallback so direct /item/:id links serve index.html. Add the exact deployed frontend origin to FRONTEND_ORIGINS on Render, then redeploy.
-5. Verify tokens, CORS, persistence after reload and every workflow in the checklist below. Wake Render shortly before the exam.
-6. Give **nagibov** access to each repository. Before the deadline, the team sends the submission email with all members in CC, deployed frontend and API links, repository links and full names. No links are fabricated here.
+The frontend and backend were deployed successfully on 5 December 2026.
+
+| Service | Hosting | Configuration |
+|---|---|---|
+| Frontend | Render Static Site | Repository root; build: `npm ci && npm run build`; publish directory: `dist` |
+| Backend | Render Web Service | Root directory: `server`; build: `npm ci`; start: `npm start`; health check: `/api/health` |
+| Database | MongoDB Atlas | Dedicated database user with read/write access to the application database |
+
+The frontend uses the deployed API base URL. Render's frontend rewrite sends unmatched paths to `/index.html`, allowing direct navigation and refresh of React routes. The backend allows the deployed frontend origin through CORS. Database credentials and JWT secrets are configured privately through Render environment variables; they are not committed to GitHub.
+
+The application is deployed on free hosting plans. The backend may take additional time to respond after inactivity, so open the website and check the API health endpoint before the demonstration.
 
 ## Tests and demonstration
+
+### Live API verification
+
+On 5 December 2026, the deployed Render API and MongoDB Atlas database were tested with three temporary accounts and five temporary notices. All 16 documented endpoints were exercised, with 114 HTTP status and behavior checks passing and no failures.
+
+| Test area | Result |
+|---|---|
+| Database health and frontend CORS | Passed |
+| Registration, login, JWT and invalid input | Passed |
+| Item creation, reading, updating, deletion and photo retrieval | Passed |
+| Ownership checks and private claim/contact visibility | Passed |
+| Computed matching by category, location, date and opposite item type | Passed |
+| Claim creation, withdrawal, rejection and approval | Passed |
+| Concurrent claim approval | Passed: one HTTP 200 and one HTTP 409; exactly one approved claim |
+| Returned and expired items reject further claims | Passed |
+| Temporary notice cleanup | Passed: all five test notices deleted |
+
+The temporary accounts were retained because the API does not include account deletion. The existing team notices were not changed.
+
+### Local tests
 
 - `npm run build` and `npm run lint` at the root.
 - `cd server && npm test`: rule tests and HTTP middleware tests. Database-required integration is skipped unless RUN_DB_TESTS=1.
@@ -164,12 +198,12 @@ curl -X PATCH http://localhost:5000/api/items/ITEM_ID/claims/CLAIM_ID -H "Author
 - Optional browser smoke test: start both local servers against an empty disposable database, then install Python Playwright (`pip install playwright` and `python -m playwright install chromium`) and run `python tests/browser_smoke.py`. This creates two test users and one notice. Do not run against a public or existing database.
 
 **Five-minute demo**:
-1. Open board, browse and filter real seeded data.
-2. Register user A and post a found item with photo. Refresh to show persistence.
+1. Open the board, browse and filter existing notices.
+2. Register user A and post a found item with photo. Refresh to show persistence. Post a matching open lost notice with a different account and show the computed matches.
 3. Register users B and C in separate browser sessions. Each claims A's item. Show that neither sees A's contact or the other's private proof.
 4. Try to edit A's item using B's token through a direct API request; show 403. Try A claiming their own item; 403.
 5. A approves B's claim. Show the item becomes matched, C's claim rejected, a second approval and new claims blocked with 409, only B sees contact.
-6. A marks item returned. Refresh, show no new claims accepted. Create a matching open lost notice (same category, nearby location/date) and show computed possible matches. Show empty/error state when appropriate.
+6. A marks the item returned. Refresh and show that no new claims are accepted. Show an empty or error state when appropriate.
 
 ## Significant technical problems and decisions
 
@@ -177,5 +211,5 @@ curl -X PATCH http://localhost:5000/api/items/ITEM_ID/claims/CLAIM_ID -H "Author
 - In Phase 1 approval marked an item returned immediately. The specification requires matched first, then returned after handover. The API now enforces this distinction.
 - Embedding claims enables atomic single-document updates; optimistic concurrency prevents two competing approvals.
 - Private fields must not be leaked through list endpoints or claim views. Explicit projections/serializers implement access-specific responses.
-- MongoDB 8 initially failed because of missing CPU metadata; MongoDB 7 also needed diagnostic collection disabled and Unix sockets disabled in this environment. The isolated MongoDB 7 integration test then passed. No Atlas or Render deployment has been performed in this local handoff.
+- During local testing, MongoDB 8 could not run in the test environment. Using MongoDB 7 with diagnostic collection and Unix sockets disabled allowed the isolated integration tests to pass. During deployment, the database connection initially failed because special characters in the password needed URL encoding. Correcting the URI resolved authentication and the API health check returned HTTP 200.
 - Verified locally: production frontend build, 9/9 backend tests (including real MongoDB), and a real Chromium → React → Express → MongoDB smoke flow covering registration, login, reporting, reload, claiming, approval, contact visibility, return, Mine pages and filtering. Lint reports React effect/purity warnings but no errors.
